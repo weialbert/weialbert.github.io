@@ -1,6 +1,3 @@
-@import "./gh-callout-colors.css";
-@import "remark-github-alerts/styles/github-base.css";
-
 /* Basic Typeography */
 :root {
 	/* ===== Colors - Light Mode ===== */
@@ -1031,4 +1028,16 @@ time {
 
 [data-theme="dark"] .photo-overlay {
 	background: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent);
+}
+
+/* Keep navigation labels above the moving highlight during page swaps. */
+::view-transition-group(.nav-label) {
+	z-index: 1;
+	animation-duration: 0s;
+}
+
+::view-transition-old(.nav-label),
+::view-transition-new(.nav-label) {
+	animation: none;
+	mix-blend-mode: normal;
 }

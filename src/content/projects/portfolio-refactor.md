@@ -7,7 +7,7 @@ draft: false
 order: 2
 githubUrl: "https://github.com/weialbert/weialbert.github.io"
 liveUrl: "https://weialbert.github.io"
-image: "https://github.com/weialbert.png"
+image: "/portfolio-refactor.avif"
 ---
 
 ## Overview
