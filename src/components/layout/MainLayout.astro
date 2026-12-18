@@ -54,125 +54,109 @@ interface Props {
       <Footer />
     </div>
   </div>
-  <script is:inline>
-    if (!window.__mainLayoutControllerInitialized) {
-      window.__mainLayoutControllerInitialized = true;
+  <script>
+    const mobileMediaQuery = window.matchMedia("(max-width: 768px)");
+    let lastToggle: HTMLElement | null = null;
 
-      const mobileMediaQuery = window.matchMedia("(max-width: 768px)");
-      let lastToggle = null;
+    function getLayoutElements() {
+      return {
+        sidebar: document.getElementById("sidebar"),
+        overlay: document.getElementById("sidebar-overlay"),
+        mobileToggle: document.querySelector("[data-mobile-menu-toggle]"),
+      };
+    }
 
-      function getLayoutElements() {
-        return {
-          sidebar: document.getElementById("sidebar"),
-          overlay: document.getElementById("sidebar-overlay"),
-          mobileToggle: document.querySelector("[data-mobile-menu-toggle]"),
-        };
+    function setMobileMenuState(isOpen: boolean) {
+      const { sidebar, overlay, mobileToggle } = getLayoutElements();
+      if (!sidebar || !overlay) return;
+
+      sidebar.classList.toggle("mobile-open", isOpen);
+      overlay.classList.toggle("active", isOpen);
+      syncMobileMenuAccessibility();
+
+      if (!mobileMediaQuery.matches) return;
+
+      if (isOpen) {
+        lastToggle = mobileToggle instanceof HTMLElement ? mobileToggle : null;
+        const closeButton = sidebar.querySelector("[data-mobile-menu-close]");
+        if (closeButton instanceof HTMLElement) {
+          requestAnimationFrame(() => closeButton.focus());
+        }
+        return;
       }
 
-      function setMobileMenuState(isOpen) {
-        const { sidebar, overlay, mobileToggle } = getLayoutElements();
-        if (!sidebar || !overlay) return;
-
-        sidebar.classList.toggle("mobile-open", isOpen);
-        overlay.classList.toggle("active", isOpen);
-        document.body.classList.toggle("menu-open", mobileMediaQuery.matches && isOpen);
-        mobileToggle?.setAttribute("aria-expanded", String(isOpen));
-        mobileToggle?.setAttribute(
-          "aria-label",
-          isOpen ? "Close menu" : "Open menu",
-        );
-        overlay.setAttribute("aria-hidden", String(!isOpen));
-
-        if (mobileMediaQuery.matches) {
-          sidebar.setAttribute("aria-hidden", String(!isOpen));
-        } else {
-          sidebar.removeAttribute("aria-hidden");
-        }
-
-        if (!mobileMediaQuery.matches) return;
-
-        if (isOpen) {
-          lastToggle = mobileToggle instanceof HTMLElement ? mobileToggle : null;
-          const closeButton = sidebar.querySelector("[data-mobile-menu-close]");
-          if (closeButton instanceof HTMLElement) {
-            requestAnimationFrame(() => closeButton.focus());
-          }
-          return;
-        }
-
-        if (
-          document.activeElement instanceof HTMLElement &&
-          sidebar.contains(document.activeElement)
-        ) {
-          lastToggle?.focus();
-        }
+      if (
+        document.activeElement instanceof HTMLElement &&
+        sidebar.contains(document.activeElement)
+      ) {
+        lastToggle?.focus();
       }
+    }
 
-      function closeMobileMenu() {
-        setMobileMenuState(false);
+    function closeMobileMenu() {
+      setMobileMenuState(false);
+    }
+
+    function syncMobileMenuAccessibility() {
+      const { sidebar, overlay, mobileToggle } = getLayoutElements();
+      if (!sidebar) return;
+
+      const isOpen = sidebar.classList.contains("mobile-open");
+      document.body.classList.toggle(
+        "menu-open",
+        mobileMediaQuery.matches && isOpen,
+      );
+      mobileToggle?.setAttribute("aria-expanded", String(isOpen));
+      mobileToggle?.setAttribute(
+        "aria-label",
+        isOpen ? "Close menu" : "Open menu",
+      );
+      overlay?.setAttribute("aria-hidden", String(!isOpen));
+
+      if (mobileMediaQuery.matches) {
+        sidebar.setAttribute("aria-hidden", String(!isOpen));
+      } else {
+        sidebar.removeAttribute("aria-hidden");
       }
+    }
 
-      function syncMobileMenuAccessibility() {
-        const { sidebar, mobileToggle } = getLayoutElements();
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+
+      if (event.target.closest("[data-mobile-menu-toggle]")) {
+        const { sidebar } = getLayoutElements();
         if (!sidebar) return;
-
-        const isOpen = sidebar.classList.contains("mobile-open");
-        document.body.classList.toggle(
-          "menu-open",
-          mobileMediaQuery.matches && isOpen,
-        );
-        mobileToggle?.setAttribute("aria-expanded", String(isOpen));
-        mobileToggle?.setAttribute(
-          "aria-label",
-          isOpen ? "Close menu" : "Open menu",
-        );
-        getLayoutElements().overlay?.setAttribute("aria-hidden", String(!isOpen));
-
-        if (mobileMediaQuery.matches) {
-          sidebar.setAttribute("aria-hidden", String(!isOpen));
-        } else {
-          sidebar.removeAttribute("aria-hidden");
-        }
+        setMobileMenuState(!sidebar.classList.contains("mobile-open"));
+        return;
       }
 
-      document.addEventListener("click", (event) => {
-        if (!(event.target instanceof Element)) return;
+      if (
+        event.target.closest("[data-mobile-menu-close]") ||
+        event.target.closest("#sidebar-overlay") ||
+        event.target.closest(".nav-link")
+      ) {
+        closeMobileMenu();
+      }
+    });
 
-        if (event.target.closest("[data-mobile-menu-toggle]")) {
-          const { sidebar } = getLayoutElements();
-          if (!sidebar) return;
-          setMobileMenuState(!sidebar.classList.contains("mobile-open"));
-          return;
-        }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMobileMenu();
+      }
+    });
 
-        if (
-          event.target.closest("[data-mobile-menu-close]") ||
-          event.target.closest("#sidebar-overlay") ||
-          event.target.closest(".nav-link")
-        ) {
-          closeMobileMenu();
-        }
-      });
-
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") {
-          closeMobileMenu();
-        }
-      });
-
-      mobileMediaQuery.addEventListener("change", (event) => {
-        if (!event.matches) {
-          closeMobileMenu();
-        }
-
-        syncMobileMenuAccessibility();
-      });
-
-      document.addEventListener("astro:before-preparation", closeMobileMenu);
-      document.addEventListener("astro:page-load", syncMobileMenuAccessibility);
+    mobileMediaQuery.addEventListener("change", (event) => {
+      if (!event.matches) {
+        closeMobileMenu();
+      }
 
       syncMobileMenuAccessibility();
-    }
+    });
+
+    document.addEventListener("astro:before-preparation", closeMobileMenu);
+    document.addEventListener("astro:page-load", syncMobileMenuAccessibility);
+
+    syncMobileMenuAccessibility();
   </script>
 </BaseLayout>
 
