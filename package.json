@@ -34,7 +34,7 @@
 		"@biomejs/biome": "2.4.6",
 		"@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
 		"@types/node": "^24.19.5",
-		"npm-check-updates": "^19.6.3",
+		"npm-check-updates": "^23.1.1",
 		"tsx": "^4.23.16",
 		"typescript": "^5.9.3"
 	}
